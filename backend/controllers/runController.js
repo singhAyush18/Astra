@@ -326,10 +326,59 @@ const generateRunDebrief = async (req, res) => {
     }
 };
 
+const isValidCoord = (lat, lng) =>
+    typeof lat === "number" &&
+    typeof lng === "number" &&
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lng >= -180 &&
+    lng <= 180;
+
+const appendPointsToRun = (run, rawPoints) => {
+    const normalized = rawPoints
+        .map((pt) => {
+            const lat = Number(pt?.lat);
+            const lng = Number(pt?.lng);
+            const parsedTs = pt?.timestamp ? new Date(pt.timestamp) : new Date();
+            const ts = Number.isNaN(parsedTs.getTime()) ? new Date() : parsedTs;
+            return { lat, lng, timestamp: ts };
+        })
+        .filter((pt) => isValidCoord(pt.lat, pt.lng))
+        .sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+
+    let addedPoints = 0;
+
+    for (const pt of normalized) {
+        const lastPoint = run.path[run.path.length - 1];
+        if (!lastPoint) {
+            run.path.push(pt);
+            addedPoints += 1;
+            continue;
+        }
+
+        const lastTs = lastPoint.timestamp ? new Date(lastPoint.timestamp).getTime() : 0;
+        // Skip duplicate / already-ingested points so retried batches stay idempotent
+        if (lastTs && pt.timestamp.getTime() <= lastTs) {
+            continue;
+        }
+
+        const segmentDistance = haversine(lastPoint.lat, lastPoint.lng, pt.lat, pt.lng);
+        if (segmentDistance > 0.005) {
+            run.distance += segmentDistance;
+            run.path.push(pt);
+            addedPoints += 1;
+        }
+    }
+
+    return addedPoints;
+};
+
 const updateLocation = async (req, res) => {
     try {
         const { id } = req.params;
-        const { lat, lng, duration } = req.body;
+        const { lat, lng, duration, points } = req.body || {};
 
         // Validate ObjectId format
         if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -339,18 +388,21 @@ const updateLocation = async (req, res) => {
             });
         }
 
-        if (
-            lat === undefined ||
-            lng === undefined ||
-            lat < -90 ||
-            lat > 90 ||
-            lng < -180 ||
-            lng > 180
-        ) {
-            return res.status(400).json({
-                success: false,
-                message: "Invalid coordinates",
-            });
+        const hasBatch = Array.isArray(points);
+        if (!hasBatch) {
+            if (
+                lat === undefined ||
+                lng === undefined ||
+                lat < -90 ||
+                lat > 90 ||
+                lng < -180 ||
+                lng > 180
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid coordinates",
+                });
+            }
         }
 
         const run = await Run.findOne({
@@ -379,25 +431,36 @@ const updateLocation = async (req, res) => {
             });
         }
 
-        const pointTimestamp = req.body.timestamp ? new Date(req.body.timestamp) : new Date();
-        const lastPoint = run.path[run.path.length - 1];
-        if (lastPoint) {
-            const segmentDistance = haversine(
-                lastPoint.lat,
-                lastPoint.lng,
-                lat,
-                lng
-            );
-            if (segmentDistance > 0.005) {
-                run.distance += segmentDistance;
-                run.path.push({ lat, lng, timestamp: pointTimestamp });
-            }
+        let addedPoints = 0;
+
+        if (hasBatch) {
+            addedPoints = appendPointsToRun(run, points);
         } else {
-            run.path.push({ lat, lng, timestamp: pointTimestamp });
+            const pointTimestamp = req.body.timestamp ? new Date(req.body.timestamp) : new Date();
+            const lastPoint = run.path[run.path.length - 1];
+            if (lastPoint) {
+                const segmentDistance = haversine(
+                    lastPoint.lat,
+                    lastPoint.lng,
+                    lat,
+                    lng
+                );
+                if (segmentDistance > 0.005) {
+                    run.distance += segmentDistance;
+                    run.path.push({ lat, lng, timestamp: pointTimestamp });
+                    addedPoints = 1;
+                }
+            } else {
+                run.path.push({ lat, lng, timestamp: pointTimestamp });
+                addedPoints = 1;
+            }
         }
 
         if (duration !== undefined) {
-            run.duration = duration;
+            const parsedDuration = Number(duration);
+            if (Number.isFinite(parsedDuration) && parsedDuration >= (run.duration || 0)) {
+                run.duration = parsedDuration;
+            }
         }
 
         await run.save();
@@ -407,6 +470,7 @@ const updateLocation = async (req, res) => {
             message: "Location updated",
             data: {
                 distance: run.distance,
+                addedPoints,
                 run,
             },
         });
@@ -464,4 +528,5 @@ module.exports = {
     generateRunDebrief,
     updateLocation,
     deleteRun,
+    appendPointsToRun,
 };
