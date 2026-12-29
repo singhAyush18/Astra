@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { MapContainer, TileLayer, Rectangle, Popup, useMap, Marker } from 'react-leaflet';
+import { MapContainer, TileLayer, Rectangle, Popup, useMap, useMapEvents, Marker } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './LiveGridMap.css';
+import StateDominionLayer from './StateDominionLayer';
+import { INDIA_BOUNDS, isStateDominionZoom } from '../../utils/stateDominionUtils';
 
 // Match backend GRID_SIZE_METERS
 const GRID_SIZE_METERS = 1000;
@@ -231,6 +233,24 @@ const MapUserFocus = ({ userLocation, centerCoords, territories, currentUserId }
   return null;
 };
 
+// Tracks Leaflet zoom level cleanly to toggle State Dominion vs Tactical Grid views
+const MapZoomTracker = ({ onZoomChange }) => {
+  const map = useMapEvents({
+    zoomend: () => {
+      onZoomChange(map.getZoom());
+    },
+    load: () => {
+      onZoomChange(map.getZoom());
+    },
+  });
+
+  useEffect(() => {
+    onZoomChange(map.getZoom());
+  }, [map, onZoomChange]);
+
+  return null;
+};
+
 // Map Navigation Bridge (Allows external buttons to trigger Leaflet flyTo / flyToBounds)
 const MapNavigationBridge = ({ targetCommand, onCommandExecuted }) => {
   const map = useMap();
@@ -425,7 +445,15 @@ const TerritoryGrid = ({ t, currentUserId, onRename, onUpdateFaction }) => {
   );
 };
 
-const LiveGridMap = ({ territories, currentUserId, centerCoords, onRename, onUpdateFaction, onLocationUpdate }) => {
+const LiveGridMap = ({
+  territories,
+  currentUserId,
+  centerCoords,
+  onRename,
+  onUpdateFaction,
+  onLocationUpdate,
+  stateDominion,
+}) => {
   const defaultCenter = centerCoords 
     ? (Array.isArray(centerCoords) ? centerCoords : [centerCoords.lat || centerCoords.latitude, centerCoords.lng || centerCoords.longitude])
     : [28.6139, 77.2090];
@@ -435,6 +463,8 @@ const LiveGridMap = ({ territories, currentUserId, centerCoords, onRename, onUpd
   });
   const [userLocation, setUserLocation] = useState(null);
   const [targetCommand, setTargetCommand] = useState(null);
+  const [currentZoom, setCurrentZoom] = useState(13);
+  const isStateView = isStateDominionZoom(currentZoom);
 
   const userLocationIcon = useMemo(() => createUserLocationIcon(), []);
 
@@ -506,10 +536,25 @@ const LiveGridMap = ({ territories, currentUserId, centerCoords, onRename, onUpd
     }
   };
 
+  const handleToggleDominionView = () => {
+    if (isStateView) {
+      setTargetCommand({
+        type: 'point',
+        coords: userLocation || defaultCenter,
+        zoom: 14.2,
+      });
+    } else {
+      setTargetCommand({
+        type: 'bounds',
+        bounds: INDIA_BOUNDS,
+      });
+    }
+  };
+
   return (
     <div className="live-grid-map-container">
 
-      {/* Floating Map Theme Selector */}
+      {/* Floating Map Theme & View Mode Selector */}
       <div className="map-theme-toggle-bar">
         <button 
           className={`theme-toggle-btn ${mapTheme === 'slate' ? 'active' : ''}`}
@@ -524,6 +569,14 @@ const LiveGridMap = ({ territories, currentUserId, centerCoords, onRename, onUpd
           title="Real Satellite Aerial Recon"
         >
           🛰️ Satellite
+        </button>
+        <button
+          type="button"
+          className={`theme-toggle-btn dominion-view-btn ${isStateView ? 'active' : ''}`}
+          onClick={handleToggleDominionView}
+          title={isStateView ? 'Return to Local 1000m Grid Castles' : 'Zoom out to India State Dominion Rankings'}
+        >
+          {isStateView ? '🏰 Sector View' : '🇮🇳 State Dominion'}
         </button>
       </div>
 
@@ -581,12 +634,14 @@ const LiveGridMap = ({ territories, currentUserId, centerCoords, onRename, onUpd
           onCommandExecuted={() => setTargetCommand(null)}
         />
 
+        <MapZoomTracker onZoomChange={setCurrentZoom} />
+
         <RecenterControl
           onTriggerRecenter={handleTriggerRecenter}
         />
 
         {/* Live GPS Runner Marker */}
-        {userLocation && (
+        {userLocation && !isStateView && (
           <Marker position={userLocation} icon={userLocationIcon} zIndexOffset={2000}>
             <Popup>
               <div className="territory-popup-content">
@@ -602,32 +657,55 @@ const LiveGridMap = ({ territories, currentUserId, centerCoords, onRename, onUpd
           </Marker>
         )}
 
-        {/* Render each separate grid cell with its own castle */}
-        {territories.map((t, idx) => (
-          <TerritoryGrid
-            key={`${t.gridId}-${idx}`}
-            t={t}
-            currentUserId={currentUserId}
-            onRename={onRename}
-            onUpdateFaction={onUpdateFaction}
-          />
-        ))}
+        {/* Zoom-based Layer Switching: State Dominion (Macro) vs 1000m Castles (Tactical) */}
+        {isStateView ? (
+          <StateDominionLayer stateDominion={stateDominion} zoom={currentZoom} />
+        ) : (
+          territories.map((t, idx) => (
+            <TerritoryGrid
+              key={`${t.gridId}-${idx}`}
+              t={t}
+              currentUserId={currentUserId}
+              onRename={onRename}
+              onUpdateFaction={onUpdateFaction}
+            />
+          ))
+        )}
       </MapContainer>
 
       {/* Legend */}
       <div className="map-legend">
-        <div className="legend-item">
-          <span className="legend-swatch mine"></span>
-          <span>🏰 Your Citadel (Royal Gold)</span>
-        </div>
-        <div className="legend-item">
-          <span className="legend-swatch enemy"></span>
-          <span>🏯 Rival Stronghold (Obsidian / Zephyr / Dominion)</span>
-        </div>
-        <div className="legend-item">
-          <span className="legend-swatch wildland"></span>
-          <span>🌲 Unclaimed Wildlands</span>
-        </div>
+        {isStateView ? (
+          <React.Fragment>
+            <div className="legend-item">
+              <span className="legend-swatch mine"></span>
+              <span>👑 State Ruler (0.60 Grids + 0.40 XP)</span>
+            </div>
+            <div className="legend-item">
+              <span className="legend-swatch enemy"></span>
+              <span>🥈🥉 Top Contenders (Tap State for Details)</span>
+            </div>
+            <div className="legend-item">
+              <span className="legend-swatch wildland"></span>
+              <span>🗺️ Zoom In (&gt;8.5) for 1000m Grid Castles</span>
+            </div>
+          </React.Fragment>
+        ) : (
+          <React.Fragment>
+            <div className="legend-item">
+              <span className="legend-swatch mine"></span>
+              <span>🏰 Your Citadel (Royal Gold)</span>
+            </div>
+            <div className="legend-item">
+              <span className="legend-swatch enemy"></span>
+              <span>🏯 Rival Stronghold (Obsidian / Zephyr / Dominion)</span>
+            </div>
+            <div className="legend-item">
+              <span className="legend-swatch wildland"></span>
+              <span>🌲 Unclaimed Wildlands</span>
+            </div>
+          </React.Fragment>
+        )}
       </div>
     </div>
   );

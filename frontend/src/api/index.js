@@ -249,6 +249,17 @@ export const territoryAPI = {
       headers: authHeaders(token),
     }),
 
+  getStateDominion: (token, { includeGeo = true, stateCode = null, refresh = false } = {}) => {
+    const params = new URLSearchParams();
+    if (includeGeo) params.set('includeGeo', 'true');
+    if (stateCode) params.set('stateCode', stateCode);
+    if (refresh) params.set('refresh', 'true');
+    const qs = params.toString();
+    return apiFetch(`/api/v2/territories/state-dominion${qs ? `?${qs}` : ''}`, {
+      headers: authHeaders(token),
+    });
+  },
+
   nameTerritory: (token, territoryId, name) =>
     apiFetch(`/api/v2/territories/${territoryId}/name`, {
       method: 'PUT',

@@ -1,0 +1,266 @@
+.state-dominion-icon-container {
+  background: transparent !important;
+  border: none !important;
+}
+
+.sd-card-scene {
+  perspective: 900px;
+  transform-style: preserve-3d;
+  cursor: pointer;
+}
+
+.sd-card-3d {
+  width: 224px;
+  background: linear-gradient(155deg, rgba(24, 22, 46, 0.96) 0%, rgba(11, 13, 28, 0.98) 100%);
+  border: 1.5px solid rgba(212, 175, 55, 0.6);
+  border-radius: 12px;
+  padding: 8px 10px 9px;
+  color: #f2ece4;
+  font-family: 'Inter', sans-serif;
+  transform: rotateX(7deg) rotateY(-3deg) translateZ(0);
+  transform-origin: center bottom;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+  box-shadow:
+    0 6px 0 rgba(58, 42, 14, 0.92),
+    0 14px 26px rgba(0, 0, 0, 0.78),
+    0 0 16px rgba(212, 175, 55, 0.22);
+  will-change: transform;
+}
+
+.sd-card-scene.is-compact .sd-card-3d {
+  transform: rotateX(7deg) rotateY(-3deg) scale(0.84);
+  transform-origin: center center;
+}
+
+.sd-card-scene:hover .sd-card-3d {
+  transform: rotateX(0deg) rotateY(0deg) translateY(-4px) scale(1.04);
+  border-color: #ffd700;
+  box-shadow:
+    0 8px 0 rgba(78, 56, 16, 0.96),
+    0 20px 32px rgba(0, 0, 0, 0.85),
+    0 0 24px rgba(255, 215, 0, 0.42);
+}
+
+.sd-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 5px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.24);
+}
+
+.sd-state-title {
+  font-family: 'Cinzel', serif;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #f5e6a3;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sd-state-code {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  color: #d4af37;
+  background: rgba(212, 175, 55, 0.14);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  border-radius: 5px;
+  padding: 1px 5px;
+  flex-shrink: 0;
+}
+
+.sd-podium-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sd-rank-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.sd-rank-row.rank-1 {
+  background: linear-gradient(90deg, rgba(212, 175, 55, 0.22), rgba(212, 175, 55, 0.06));
+  border-color: rgba(255, 215, 0, 0.48);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 170, 0.2);
+}
+
+.sd-rank-row.rank-2 {
+  background: rgba(148, 163, 184, 0.1);
+  border-color: rgba(148, 163, 184, 0.3);
+}
+
+.sd-rank-row.rank-3 {
+  background: rgba(180, 83, 9, 0.12);
+  border-color: rgba(217, 119, 6, 0.3);
+}
+
+.sd-rank-left {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.sd-rank-medal {
+  font-size: 12px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.sd-player-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sd-player-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sd-rank-row.rank-1 .sd-player-name {
+  color: #fde68a;
+}
+
+.sd-player-role {
+  font-size: 8.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #94a3b8;
+}
+
+.sd-rank-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  font-size: 9.5px;
+  line-height: 1.25;
+}
+
+.sd-stat-grids {
+  font-weight: 700;
+  color: #ffd700;
+}
+
+.sd-stat-xp {
+  font-weight: 600;
+  color: #38bdf8;
+}
+
+.sd-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(212, 175, 55, 0.2);
+  font-size: 9px;
+  color: #a89f88;
+}
+
+.sd-dominance-pill {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 700;
+  color: #ffd700;
+}
+
+/* Compact Unclaimed State Pill */
+.sd-unclaimed-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(11, 15, 32, 0.84);
+  border: 1px dashed rgba(148, 163, 184, 0.42);
+  color: #94a3b8;
+  font-family: 'Inter', sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.65);
+  transition: all 0.18s ease;
+  cursor: pointer;
+}
+
+.sd-unclaimed-pill:hover {
+  border-color: rgba(212, 175, 55, 0.7);
+  color: #f5e6a3;
+  transform: scale(1.06);
+}
+
+.sd-unclaimed-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #64748b;
+}
+
+.sd-unclaimed-sub {
+  font-size: 7.5px;
+  color: #64748b;
+  letter-spacing: 0.06em;
+}
+
+/* State Dominion Popup Details */
+.sd-popup-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 8px;
+  margin: 6px 0;
+  background: rgba(212, 175, 55, 0.08);
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  border-radius: 6px;
+  font-size: 0.78rem;
+}
+
+.sd-popup-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 0.78rem;
+}
+
+.sd-popup-row:last-child {
+  border-bottom: none;
+}
+
+.sd-zoom-state-btn {
+  margin-top: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  background: linear-gradient(135deg, #d4af37, #aa8428);
+  color: #0b0e14;
+  border: none;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.sd-zoom-state-btn:hover {
+  filter: brightness(1.08);
+}
+

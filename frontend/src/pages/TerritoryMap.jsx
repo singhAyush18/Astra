@@ -11,6 +11,7 @@ import { territoryAPI, authAPI } from '../api';
 function TerritoryMap() {
   const [territories, setTerritories] = useState([]);
   const [myTerritories, setMyTerritories] = useState([]);
+  const [stateDominion, setStateDominion] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState('global'); // 'global' | 'mine'
@@ -27,6 +28,27 @@ function TerritoryMap() {
   const [userCoords, setUserCoords] = useState(null);
   const lastFetchedCoordsRef = useRef(null);
   const isFetchingRef = useRef(false);
+  const stateDominionFetchedRef = useRef(false);
+
+  const loadStateDominion = useCallback(() => {
+    territoryAPI.getStateDominion(null, { includeGeo: !stateDominionFetchedRef.current })
+      .then((res) => {
+        if (res.status === 401) return null;
+        return res.json();
+      })
+      .then((dominionData) => {
+        if (dominionData?.success && dominionData.data) {
+          stateDominionFetchedRef.current = true;
+          setStateDominion((prev) => ({
+            ...dominionData.data,
+            geojson: dominionData.data.geojson || prev?.geojson || null,
+          }));
+        }
+      })
+      .catch((err) => {
+        console.warn('[TerritoryMap] State Dominion load failed:', err.message);
+      });
+  }, []);
 
   const loadTerritories = useCallback((coords = null) => {
     if (coords?.lat && coords?.lng) {
@@ -106,7 +128,9 @@ function TerritoryMap() {
     } else {
       loadTerritories(null);
     }
-  }, [user, loadTerritories]);
+
+    loadStateDominion();
+  }, [user, loadTerritories, loadStateDominion]);
 
   const handleRename = async (gridId, newName) => {
     try {
@@ -276,7 +300,7 @@ function TerritoryMap() {
             <ShieldAlert size={48} />
             <p>{error}</p>
           </div>
-        ) : filteredList.length === 0 ? (
+        ) : (filteredList.length === 0 && (activeTab === 'mine' || !stateDominion)) ? (
           <motion.div 
             className="territory-empty"
             initial={{ opacity: 0 }}
@@ -299,6 +323,7 @@ function TerritoryMap() {
               onRename={handleRename}
               onUpdateFaction={openBannerModal}
               onLocationUpdate={handleLocationUpdate}
+              stateDominion={stateDominion}
             />
           </div>
         )}

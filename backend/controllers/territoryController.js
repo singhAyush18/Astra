@@ -3,6 +3,7 @@ const GridInfluence = require("../models/Gridinfluence");
 const User = require("../models/User");
 const Run = require("../models/Run");
 const { seedPhantomTerritories } = require("../services/phantomService");
+const { getStateDominionData } = require("../services/stateDominionService");
 
 const getAllGrids = async (req, res) => {
     try {
@@ -413,10 +414,33 @@ const getMyActiveConquests = async (req, res) => {
     }
 };
 
+const getStateDominion = async (req, res) => {
+    try {
+        const includeGeo = req.query.includeGeo === "true" || req.query.includeGeo === "1";
+        const stateCode = req.query.stateCode ? String(req.query.stateCode).trim() : null;
+        const bypassCache = req.query.refresh === "true" || req.query.refresh === "1";
+
+        const data = await getStateDominionData({ stateCode, includeGeo, bypassCache });
+
+        res.status(200).json({
+            success: true,
+            message: "State Dominion rankings retrieved",
+            data,
+        });
+    } catch (error) {
+        console.error("Error fetching State Dominion rankings:", error);
+        res.status(500).json({
+            success: false,
+            message: "Error fetching State Dominion rankings",
+        });
+    }
+};
+
 module.exports = {
     getAllGrids,
     getGridDetails,
     getMyTerritories,
     getMyActiveConquests,
     nameTerritory,
+    getStateDominion,
 };
